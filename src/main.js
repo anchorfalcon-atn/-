@@ -58,6 +58,7 @@ for (let p=-96; p<=96; p+=24) {
 }
 
 const buildingGeometry = new THREE.BoxGeometry(1,1,1);
+const buildingColliders=[];
 for (let gx=-84; gx<96; gx+=24) {
   for (let gz=-84; gz<96; gz+=24) {
     const openBlock=Math.abs(gx) < 12 && Math.abs(gz) < 12;
@@ -77,6 +78,12 @@ for (let gx=-84; gx<96; gx+=24) {
     b.scale.set(w,h,d);
     b.position.set(gx+(Math.random()-.5)*5,h/2,gz+(Math.random()-.5)*5);
     scene.add(b);
+    buildingColliders.push({
+      x:b.position.x,
+      z:b.position.z,
+      halfW:w/2,
+      halfD:d/2,
+    });
 
     if (h>13) {
       const neon=new THREE.Mesh(
@@ -129,11 +136,15 @@ function createCar(color=0xe74f62, police=false) {
 
 const playerCar=createCar(0xe6aa3a); playerCar.position.set(10,0,8); playerCar.rotation.y=Math.PI;
 const traffic=[];
+const roadPositions=[-96,-72,-48,-24,0,24,48,72,96];
 for (let i=0;i<18;i++) {
   const horizontal=i%2===0;
   const car=createCar([0x3b82b0,0xe9ecef,0x8d4f77,0x4da167][i%4]);
-  car.position.set(horizontal?(i%2?88:-88):Math.round((i*17)%192/24)*24-84,
-                    0,horizontal?Math.round((i*23)%192/24)*24-84:(i%2?88:-88));
+  car.position.set(
+    horizontal?(i%2?88:-88):roadPositions[(i*5)%roadPositions.length],
+    0,
+    horizontal?roadPositions[(i*7)%roadPositions.length]: (i%2?88:-88)
+  );
   car.rotation.y=horizontal?(car.position.x<0?0:Math.PI):(car.position.z<0?Math.PI/2:-Math.PI/2);
   car.userData.traffic=true; car.userData.speed=5+Math.random()*3;
   traffic.push(car);
@@ -205,6 +216,9 @@ function nearestVehicle() {
 function enterVehicle() {
   if(inVehicle) {
     player.position.copy(inVehicle.position).add(new THREE.Vector3(Math.cos(inVehicle.rotation.y)*3,0,Math.sin(inVehicle.rotation.y)*3));
+    resolveBuildingCollision(player.position,.65);
+    player.position.x=THREE.MathUtils.clamp(player.position.x,-102,102);
+    player.position.z=THREE.MathUtils.clamp(player.position.z,-102,102);
     player.visible=true; inVehicle=null; vehicleSpeed=0; showMessage("下车");
   } else {
     const car=nearestVehicle();
@@ -254,6 +268,42 @@ function updateMap() {
   ctx.beginPath();ctx.arc(90,90,4,0,Math.PI*2);ctx.fill();
 }
 
+function resolveBuildingCollision(position,radius) {
+  let collided=false;
+  position.x=THREE.MathUtils.clamp(position.x,-102,102);
+  position.z=THREE.MathUtils.clamp(position.z,-102,102);
+
+  for(const building of buildingColliders) {
+    const closestX=THREE.MathUtils.clamp(position.x,building.x-building.halfW,building.x+building.halfW);
+    const closestZ=THREE.MathUtils.clamp(position.z,building.z-building.halfD,building.z+building.halfD);
+    let dx=position.x-closestX;
+    let dz=position.z-closestZ;
+    let distanceSq=dx*dx+dz*dz;
+    if(distanceSq < radius*radius) {
+      collided=true;
+      if(distanceSq>.0001) {
+        const distance=Math.sqrt(distanceSq);
+        const push=radius-distance+.02;
+        position.x+=dx/distance*push;
+        position.z+=dz/distance*push;
+      } else {
+        const left=position.x-(building.x-building.halfW);
+        const right=(building.x+building.halfW)-position.x;
+        const top=position.z-(building.z-building.halfD);
+        const bottom=(building.z+building.halfD)-position.z;
+        const min=Math.min(left,right,top,bottom);
+        if(min===left) position.x=building.x-building.halfW-radius;
+        else if(min===right) position.x=building.x+building.halfW+radius;
+        else if(min===top) position.z=building.z-building.halfD-radius;
+        else position.z=building.z+building.halfD+radius;
+      }
+    }
+  }
+  position.x=THREE.MathUtils.clamp(position.x,-102,102);
+  position.z=THREE.MathUtils.clamp(position.z,-102,102);
+  return collided;
+}
+
 function animate() {
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.033);
@@ -261,6 +311,7 @@ function animate() {
 
   if(playing) {
     if(inVehicle) {
+      const previousPosition=inVehicle.position.clone();
       const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
       vehicleSpeed=THREE.MathUtils.lerp(vehicleSpeed,forward*18,.09);
       if(forward===0) vehicleSpeed*=.985;
@@ -270,6 +321,10 @@ function animate() {
       inVehicle.position.z+=Math.cos(inVehicle.rotation.y)*vehicleSpeed*dt;
       inVehicle.position.x=THREE.MathUtils.clamp(inVehicle.position.x,-102,102);
       inVehicle.position.z=THREE.MathUtils.clamp(inVehicle.position.z,-102,102);
+      if(resolveBuildingCollision(inVehicle.position,2.15)) {
+        inVehicle.position.copy(previousPosition);
+        vehicleSpeed*=-.18;
+      }
       heading=inVehicle.rotation.y;
     } else {
       const input=new THREE.Vector3(
@@ -278,6 +333,7 @@ function animate() {
         (keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
       );
       if(input.lengthSq()>0) {
+        const previousPosition=player.position.clone();
         input.normalize();
         const cameraAngle=Math.atan2(camera.position.x-player.position.x,camera.position.z-player.position.z);
         const dx=input.x*Math.cos(cameraAngle)-input.z*Math.sin(cameraAngle);
@@ -287,34 +343,70 @@ function animate() {
         player.position.z+=dz*speed*dt;
         heading=Math.atan2(dx,dz);
         player.rotation.y=heading;
+        if(resolveBuildingCollision(player.position,.65)) {
+          player.position.copy(previousPosition);
+          resolveBuildingCollision(player.position,.65);
+        }
       }
       player.position.x=THREE.MathUtils.clamp(player.position.x,-102,102);
       player.position.z=THREE.MathUtils.clamp(player.position.z,-102,102);
+      resolveBuildingCollision(player.position,.65);
     }
 
     for(const npc of pedestrians) {
+      const previousPosition=npc.position.clone();
       npc.position.x+=Math.sin(npc.userData.heading)*dt*1.1;
       npc.position.z+=Math.cos(npc.userData.heading)*dt*1.1;
+      if(resolveBuildingCollision(npc.position,.32)) {
+        npc.position.copy(previousPosition);
+        npc.userData.heading+=Math.PI*.65+Math.random()*Math.PI*.7;
+      }
       if(Math.abs(npc.position.x)>100||Math.abs(npc.position.z)>100) npc.userData.heading+=Math.PI;
       npc.rotation.y=npc.userData.heading;
-      if(active.position.distanceTo(npc.position)<1.2&&inVehicle&&Math.abs(vehicleSpeed)>8) {
-        wanted=Math.min(5,wanted+1); updateWanted(); showMessage("警察已通缉");
+      if(active.position.distanceTo(npc.position)<(inVehicle?2.2:.7)) {
+        const push=npc.position.clone().sub(active.position).setY(0);
+        if(push.lengthSq()>.0001) {
+          push.normalize();
+          npc.position.addScaledVector(push,inVehicle?0.18:0.08);
+          resolveBuildingCollision(npc.position,.32);
+        }
+        if(inVehicle&&Math.abs(vehicleSpeed)>8) {
+          vehicleSpeed*=.65;
+          wanted=Math.min(5,wanted+1); updateWanted(); showMessage("警察已通缉");
+        }
       }
     }
 
     for(const car of traffic) {
+      const previousPosition=car.position.clone();
       const a=car.rotation.y;
       car.position.x+=Math.sin(a)*car.userData.speed*dt;
       car.position.z+=Math.cos(a)*car.userData.speed*dt;
-      if(car.position.length()>110){car.position.set((Math.random()-.5)*180,0,(Math.random()-.5)*180);}
+      if(resolveBuildingCollision(car.position,2.15)||car.position.length()>110){
+        car.position.copy(previousPosition);
+        car.rotation.y+=Math.PI;
+      }
+      if(inVehicle&&inVehicle!==car&&inVehicle.position.distanceTo(car.position)<2.8) {
+        car.position.copy(previousPosition);
+        vehicleSpeed*=-.25;
+      }
     }
 
     if(wanted>0) {
       for(const car of police) {
+        const previousPosition=car.position.clone();
         const dx=active.position.x-car.position.x,dz=active.position.z-car.position.z;
         car.rotation.y=Math.atan2(dx,dz);
         car.position.x+=Math.sin(car.rotation.y)*dt*(8+wanted*2);
         car.position.z+=Math.cos(car.rotation.y)*dt*(8+wanted*2);
+        if(resolveBuildingCollision(car.position,2.15)) {
+          car.position.copy(previousPosition);
+          car.rotation.y+=Math.PI*.5;
+        }
+        if(inVehicle&&car.position.distanceTo(inVehicle.position)<3.1) {
+          car.position.copy(previousPosition);
+          vehicleSpeed*=.35;
+        }
         if(active.position.distanceTo(car.position)<3.2&&wanted>0) {
           wanted=Math.max(0,wanted-.08); updateWanted();
         }
