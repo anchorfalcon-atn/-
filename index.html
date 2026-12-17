@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#09091a" />
+    <title>NEON DRIFT // Sector 7</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game"></canvas>
+
+      <header class="hud">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <span>NEON DRIFT</span>
+        </div>
+        <div class="sector">SECTOR <b>07</b></div>
+      </header>
+
+      <div class="stats">
+        <div class="stat">
+          <span>SCORE</span>
+          <strong id="score">000000</strong>
+        </div>
+        <div class="stat right">
+          <span>CORE CHAIN</span>
+          <strong id="chain">x1</strong>
+        </div>
+      </div>
+
+      <div class="shield">
+        <span>HULL</span>
+        <div class="shield-bars" id="shieldBars">
+          <i></i><i></i><i></i>
+        </div>
+      </div>
+
+      <div id="message" class="message">SECTOR 7</div>
+
+      <main id="menu" class="menu">
+        <div class="menu-panel">
+          <p class="eyebrow">NIGHTRUN PROTOCOL</p>
+          <h1>NEON<br /><em>DRIFT</em></h1>
+          <p class="intro">穿越夜幕赛道，收集能量核心，躲开障碍，并保持最高连击。</p>
+          <button id="startButton" type="button">
+            <span>开始冲刺</span>
+            <b>ENTER</b>
+          </button>
+          <div class="controls">
+            <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> 移动</span>
+            <span><kbd>W</kbd><kbd>S</kbd> / <kbd>↑</kbd><kbd>↓</kbd> 加速</span>
+          </div>
+        </div>
+      </main>
+
+      <div id="gameOver" class="game-over">
+        <p class="eyebrow">RUN TERMINATED</p>
+        <h2>任务结束</h2>
+        <div class="final-score"><span>FINAL SCORE</span><strong id="finalScore">0</strong></div>
+        <button id="restartButton" type="button">再次冲刺 <b>R</b></button>
+      </div>
+
+      <div class="touch-controls" aria-label="Touch controls">
+        <button id="leftButton" type="button" aria-label="向左">‹</button>
+        <button id="rightButton" type="button" aria-label="向右">›</button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
