@@ -3,8 +3,8 @@ import "./style.css";
 
 const canvas = document.querySelector("#game");
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x090b16);
-scene.fog = new THREE.FogExp2(0x090b16, 0.012);
+scene.background = new THREE.Color(0x171d42);
+scene.fog = new THREE.FogExp2(0x171d42, 0.008);
 
 const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.1, 260);
 camera.position.set(0, 9, 14);
@@ -16,8 +16,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 
-scene.add(new THREE.HemisphereLight(0x819cff, 0x080911, 1.7));
-const sun = new THREE.DirectionalLight(0xffc9a5, 2.2);
+scene.add(new THREE.HemisphereLight(0xb4c7ff, 0x343149, 3.2));
+const sun = new THREE.DirectionalLight(0xffd3ae, 3.8);
 sun.position.set(-30, 50, 20);
 scene.add(sun);
 
@@ -34,12 +34,12 @@ let vehicleSpeed = 0;
 // World
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(210, 210),
-  new THREE.MeshStandardMaterial({ color:0x171a23, roughness:.88, metalness:.12 })
+  new THREE.MeshStandardMaterial({ color:0x343847, roughness:.88, metalness:.12 })
 );
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-const roadMaterial = new THREE.MeshStandardMaterial({ color:0x242735, roughness:.72, metalness:.15 });
+const roadMaterial = new THREE.MeshStandardMaterial({ color:0x45495a, roughness:.72, metalness:.15 });
 for (let p=-96; p<=96; p+=24) {
   const roadA = new THREE.Mesh(new THREE.PlaneGeometry(210, 8), roadMaterial);
   roadA.rotation.x = -Math.PI / 2;
@@ -66,8 +66,10 @@ for (let gx=-84; gx<96; gx+=24) {
         const d=7+Math.random()*4;
         const h=7+Math.random()*24;
         const b=new THREE.Mesh(buildingGeometry,new THREE.MeshStandardMaterial({
-          color:new THREE.Color().setHSL(.62,.18,.12+Math.random()*.07),
-          roughness:.48, metalness:.38
+          color:new THREE.Color().setHSL(.62,.18,.22+Math.random()*.12),
+          roughness:.48, metalness:.38,
+          emissive:0x080d1d,
+          emissiveIntensity:.22
         }));
         b.scale.set(w,h,d);
         b.position.set(gx+sx*7,h/2,gz+sz*7);
@@ -102,7 +104,7 @@ const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(.42,1.05,5,10),new T
 playerBody.position.y=1; player.add(playerBody);
 const playerHead=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),new THREE.MeshStandardMaterial({color:0xc69b7c,roughness:.7}));
 playerHead.position.y=2.05; player.add(playerHead);
-const jacket=new THREE.Mesh(new THREE.BoxGeometry(.78,.58,.38),new THREE.MeshStandardMaterial({color:0x55a5c8,roughness:.45}));
+const jacket=new THREE.Mesh(new THREE.BoxGeometry(.78,.58,.38),new THREE.MeshStandardMaterial({color:0x76dcff,roughness:.45,emissive:0x0b3a55,emissiveIntensity:.7}));
 jacket.position.set(0,1.18,.1); player.add(jacket);
 player.position.set(0,0,8);
 scene.add(player);
