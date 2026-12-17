@@ -60,30 +60,31 @@ for (let p=-96; p<=96; p+=24) {
 const buildingGeometry = new THREE.BoxGeometry(1,1,1);
 for (let gx=-84; gx<96; gx+=24) {
   for (let gz=-84; gz<96; gz+=24) {
-    for (let sx=-1; sx<=1; sx+=2) {
-      for (let sz=-1; sz<=1; sz+=2) {
-        const w=7+Math.random()*4;
-        const d=7+Math.random()*4;
-        const h=7+Math.random()*24;
-        const b=new THREE.Mesh(buildingGeometry,new THREE.MeshStandardMaterial({
-          color:new THREE.Color().setHSL(.62,.18,.22+Math.random()*.12),
-          roughness:.48, metalness:.38,
-          emissive:0x080d1d,
-          emissiveIntensity:.22
-        }));
-        b.scale.set(w,h,d);
-        b.position.set(gx+sx*7,h/2,gz+sz*7);
-        scene.add(b);
+    const openBlock=Math.abs(gx) < 12 && Math.abs(gz) < 12;
+    if (openBlock || Math.random() < .36) {
+      continue;
+    }
 
-        if (h>18) {
-          const neon=new THREE.Mesh(
-            new THREE.PlaneGeometry(w*.55,.08),
-            new THREE.MeshBasicMaterial({color:Math.random()>.5?0x55e7ff:0xff3dc8})
-          );
-          neon.position.set(b.position.x,h*.72,b.position.z+d/2+.02);
-          scene.add(neon);
-        }
-      }
+    const w=5.5+Math.random()*5;
+    const d=5.5+Math.random()*5;
+    const h=5+Math.random()*16;
+    const b=new THREE.Mesh(buildingGeometry,new THREE.MeshStandardMaterial({
+      color:new THREE.Color().setHSL(.62,.16,.24+Math.random()*.12),
+      roughness:.55, metalness:.32,
+      emissive:0x080d1d,
+      emissiveIntensity:.18
+    }));
+    b.scale.set(w,h,d);
+    b.position.set(gx+(Math.random()-.5)*5,h/2,gz+(Math.random()-.5)*5);
+    scene.add(b);
+
+    if (h>13) {
+      const neon=new THREE.Mesh(
+        new THREE.PlaneGeometry(w*.55,.08),
+        new THREE.MeshBasicMaterial({color:Math.random()>.5?0x55e7ff:0xff3dc8})
+      );
+      neon.position.set(b.position.x,h*.72,b.position.z+d/2+.02);
+      scene.add(neon);
     }
   }
 }
